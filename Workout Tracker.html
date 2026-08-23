@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Workout">
+<meta name="theme-color" content="#080808">
+<title>Workout Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { --bg:#080808; --surface:#111; --surface2:#181818; --border:#222; --border2:#2a2a2a; --text:#f0f0f0; --text2:#888; --text3:#444; --radius:14px; --radius-sm:8px; }
+  body { background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,system-ui,sans-serif; min-height:100vh; padding-bottom:80px; -webkit-font-smoothing:antialiased; overscroll-behavior:none; }
+  .header { padding:20px 20px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:flex-start; position:sticky; top:0; background:rgba(8,8,8,0.95); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); z-index:10; }
+  .header-eyebrow { font-size:10px; font-weight:700; letter-spacing:.18em; color:var(--text3); text-transform:uppercase; margin-bottom:4px; }
+  .header-title { font-size:24px; font-weight:800; letter-spacing:-.5px; }
+  .header-desc { font-size:11px; color:var(--text3); margin-top:3px; }
+  .save-btn { font-size:11px; font-weight:600; padding:5px 12px; border-radius:20px; background:var(--surface); color:var(--text2); border:1px solid var(--border); cursor:pointer; font-family:inherit; white-space:nowrap; }
+  .save-panel { margin:12px 16px 0; background:#141414; border:1px solid var(--border2); border-radius:var(--radius); padding:16px; }
+  .save-panel-title { font-size:12px; font-weight:600; color:var(--text2); margin-bottom:12px; }
+  .save-section { margin-bottom:14px; }
+  .save-label { font-size:11px; color:var(--text3); margin-bottom:6px; }
+  .copy-btn { width:100%; background:#1f1f1f; color:var(--text2); border:1px solid var(--border2); border-radius:var(--radius-sm); padding:10px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .copy-btn.done { background:#1a3a1a; color:#4caf50; }
+  .paste-area { width:100%; height:72px; background:#0d0d0d; border:1px solid var(--border2); border-radius:var(--radius-sm); padding:8px 10px; color:var(--text2); font-size:12px; outline:none; resize:none; font-family:monospace; }
+  .paste-err { font-size:11px; color:#ff6b6b; margin-top:4px; }
+  .load-btn { width:100%; margin-top:6px; background:#1a1a1a; color:#444; border:none; border-radius:var(--radius-sm); padding:10px; font-size:13px; font-weight:600; cursor:default; font-family:inherit; }
+  .load-btn.active { background:#4090E0; color:#fff; cursor:pointer; }
+  .day-tabs { display:flex; overflow-x:auto; padding:14px 16px; gap:8px; border-bottom:1px solid var(--border); scrollbar-width:none; }
+  .day-tabs::-webkit-scrollbar { display:none; }
+  .tab-btn { flex-shrink:0; padding:8px 16px; border-radius:20px; border:1px solid transparent; cursor:pointer; font-size:11px; font-weight:700; letter-spacing:.05em; background:var(--surface); color:var(--text3); font-family:inherit; }
+  .tab-btn .tab-s { font-size:9px; opacity:.7; margin-top:2px; letter-spacing:.08em; }
+  .content { padding:18px 16px 0; }
+  .day-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+  .day-info { display:flex; align-items:center; gap:12px; }
+  .day-bar { width:3px; height:32px; border-radius:2px; }
+  .day-name { font-size:20px; font-weight:800; letter-spacing:-.3px; }
+  .day-session { font-size:11px; font-weight:600; letter-spacing:.12em; margin-top:2px; }
+  .add-ex-btn { font-size:12px; font-weight:600; border:1px solid; border-radius:var(--radius-sm); padding:7px 14px; cursor:pointer; font-family:inherit; }
+  .card { border-radius:var(--radius); padding:14px 16px; margin-bottom:10px; border:1px solid transparent; }
+  .card-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; }
+  .ex-name { font-size:15px; font-weight:700; letter-spacing:-.2px; }
+  .ex-meta { font-size:11px; color:var(--text3); margin-top:3px; font-weight:500; }
+  .card-controls { display:flex; gap:5px; align-items:center; flex-shrink:0; margin-left:8px; }
+  .move-btns { display:flex; flex-direction:column; gap:2px; }
+  .move-btn { width:24px; height:20px; font-size:9px; border:none; border-radius:5px; cursor:pointer; font-family:inherit; background:#1a1a1a; color:#555; }
+  .move-btn:disabled { opacity:.2; cursor:default; }
+  .icon-btn { border:none; border-radius:var(--radius-sm); padding:5px 9px; font-size:13px; cursor:pointer; font-family:inherit; background:var(--surface2); color:var(--text2); }
+  .plus-btn { font-size:13px; font-weight:700; border-radius:var(--radius-sm); padding:5px 10px; cursor:pointer; font-family:inherit; border:1px solid; }
+  .entry-row { display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 12px; margin-bottom:6px; }
+  .entry-weight { font-size:14px; font-weight:700; min-width:52px; letter-spacing:-.2px; }
+  .entry-equip { font-size:12px; color:var(--text2); flex:1; font-weight:500; }
+  .entry-reps { font-size:12px; color:var(--text); background:rgba(255,255,255,0.07); border-radius:6px; padding:3px 9px; font-weight:600; }
+  .entry-reps-empty { font-size:11px; color:var(--text3); }
+  .edit-mini-btn { background:none; border:none; cursor:pointer; font-size:13px; color:var(--text3); padding:0 3px; }
+  .remove-entry-btn { background:none; border:none; cursor:pointer; font-size:16px; color:var(--text3); padding:0 2px; }
+  .delete-confirm { background:rgba(180,20,20,.12); border:1px solid rgba(255,100,100,.15); border-radius:var(--radius-sm); padding:10px 12px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .delete-confirm span { font-size:12px; color:#ff7070; font-weight:500; }
+  .del-btns { display:flex; gap:6px; flex-shrink:0; }
+  .btn-delete { background:#cc2222; color:#fff; border:none; border-radius:7px; padding:5px 14px; font-size:12px; font-weight:700; cursor:pointer; font-family:inherit; }
+  .btn-cancel-sm { background:var(--surface2); color:var(--text2); border:none; border-radius:7px; padding:5px 10px; font-size:12px; cursor:pointer; font-family:inherit; }
+  .sub-form { margin-top:10px; padding-top:10px; }
+  .sub-form-title { font-size:10px; font-weight:700; letter-spacing:.12em; margin-bottom:8px; }
+  .form-row { display:flex; gap:8px; margin-bottom:8px; }
+  input[type=number], input[type=text], select, textarea { background:rgba(0,0,0,.5); border:1px solid var(--border2); border-radius:var(--radius-sm); padding:10px 12px; color:var(--text); font-size:16px; outline:none; width:100%; font-family:inherit; -webkit-appearance:none; }
+  input:focus, select:focus { border-color:#555; }
+  select option { background:#1a1a1a; }
+  .btn-row { display:flex; gap:8px; margin-top:8px; }
+  .btn-primary { flex:1; border:none; border-radius:var(--radius-sm); padding:12px; font-size:14px; font-weight:700; cursor:pointer; color:#fff; font-family:inherit; }
+  .btn-cancel { flex:1; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px; font-size:14px; color:var(--text2); cursor:pointer; font-family:inherit; }
+  .add-ex-form { border-radius:var(--radius); padding:16px; margin-bottom:12px; border:1px solid var(--border2); }
+  .add-ex-title { font-size:10px; font-weight:700; letter-spacing:.12em; margin-bottom:12px; }
+  .rename-row { display:flex; gap:8px; flex:1; }
+  .btn-save-sm { border:none; border-radius:var(--radius-sm); padding:8px 14px; font-size:12px; font-weight:700; cursor:pointer; color:#fff; font-family:inherit; white-space:nowrap; }
+  .btn-x { background:var(--surface2); color:var(--text2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 10px; font-size:12px; cursor:pointer; font-family:inherit; }
+  .edit-entry-form { background:rgba(0,0,0,.5); border:1px solid var(--border2); border-radius:var(--radius-sm); padding:12px; margin-bottom:6px; }
+  .rest-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:48px 20px; text-align:center; }
+  .rest-emoji { font-size:40px; margin-bottom:12px; }
+  .rest-text { color:var(--text2); font-size:15px; font-weight:500; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-eyebrow">PPL + Upper / Lower</div>
+    <div class="header-title">Workout Tracker</div>
+    <div class="header-desc">Copy data before closing</div>
+  </div>
+  <button class="save-btn" onclick="toggleSave()">💾 Save / Load</button>
+</div>
+
+<div id="savePanel" style="display:none">
+  <div class="save-panel">
+    <div class="save-panel-title">Save your data</div>
+    <div class="save-section">
+      <div class="save-label">Copy & save in Notes app</div>
+      <button class="copy-btn" id="copyBtn" onclick="copyData()">📋 Copy Data</button>
+    </div>
+    <div>
+      <div class="save-label">Paste saved text to restore</div>
+      <textarea class="paste-area" id="pasteArea" placeholder="Paste your saved data here..." oninput="onPasteInput()"></textarea>
+      <div class="paste-err" id="pasteErr" style="display:none"></div>
+      <button class="load-btn" id="loadBtn" onclick="loadData()">📂 Load Data</button>
+    </div>
+  </div>
+</div>
+
+<div class="day-tabs" id="dayTabs"></div>
+<div class="content" id="content"></div>
+
+<script>
+const EQUIPMENT = ["Barbell","Dumbbell","Cable Machine","Smith Machine","Machine","Bodyweight","Resistance Band","EZ Bar","Kettlebell"];
+
+let program = [{"day":"Monday","session":"PUSH","color":"#8B7FF5","bg":"#12102a","exercises":[{"name":"Flat Bench Press","entries":[{"weight":27.5,"equipment":"Barbell","reps":""},{"weight":25,"equipment":"Machine","reps":"8"}],"sets":3,"targetReps":"8–10"},{"name":"Incline Bench Press","entries":[{"weight":27.5,"equipment":"Barbell","reps":""}],"sets":3,"targetReps":"8–10"},{"name":"Shoulder Press","entries":[{"weight":15,"equipment":"Dumbbell","reps":""},{"weight":25,"equipment":"Machine","reps":"8"}],"sets":3,"targetReps":"8–10"},{"name":"Lateral Raise","entries":[{"weight":14,"equipment":"Dumbbell","reps":""},{"weight":18,"equipment":"Cable Machine","reps":"7"}],"sets":3,"targetReps":"8–10"},{"name":"Tricep Extension","entries":[{"weight":23,"equipment":"Cable Machine","reps":""},{"weight":45,"equipment":"Smith Machine","reps":"8"}],"sets":3,"targetReps":"8–10"}]},{"day":"Tuesday","session":"PULL","color":"#22B584","bg":"#08201a","exercises":[{"name":"Lat Pulldown","entries":[{"weight":68,"equipment":"Cable Machine","reps":""}],"sets":3,"targetReps":"8–10"},{"name":"Wide Grip Row","entries":[{"weight":64,"equipment":"Cable Machine","reps":""}],"sets":3,"targetReps":"8–10"},{"name":"Close Grip Row","entries":[{"weight":64,"equipment":"Cable Machine","reps":""}],"sets":3,"targetReps":"8–10"},{"name":"Rear Delt Fly","entries":[{"weight":14,"equipment":"Cable Machine","reps":""}],"sets":3,"targetReps":"8–10"},{"name":"Bicep Curl","entries":[{"weight":15,"equipment":"Dumbbell","reps":""},{"weight":50,"equipment":"Cable Machine","reps":"8"}],"sets":3,"targetReps":"8–10"},{"name":"Hammer Curl","entries":[{"weight":50,"equipment":"Cable Machine","reps":""}],"sets":3,"targetReps":"8–10"}]},{"day":"Wednesday","session":"LEGS","color":"#E06030","bg":"#1e0e06","exercises":[{"name":"Calf Raise","entries":[{"weight":null,"equipment":"Machine","reps":""}],"sets":3,"targetReps":"8–10"},{"name":"Leg Curl","entries":[{"weight":57,"equipment":"Machine","reps":"10"}],"sets":3,"targetReps":"8–10"},{"name":"Leg Extension","entries":[{"weight":64,"equipment":"Machine","reps":"8"}],"sets":3,"targetReps":"8–10"}]},{"day":"Thursday","session":"REST","color":"#444","bg":"#111","exercises":[]},{"day":"Friday","session":"UPPER","color":"#4090E0","bg":"#080f1e","exercises":[{"name":"Incline Press","entries":[{"weight":null,"equipment":"Barbell","reps":""}],"sets":3,"targetReps":"8–10"},{"name":"DB Fly","entries":[{"weight":null,"equipment":"Dumbbell","reps":""}],"sets":3,"targetReps":"8–10"},{"name":"Chest-supported Row","entries":[{"weight":null,"equipment":"Machine","reps":""}],"sets":3,"targetReps":"8–10"},{"name":"Arnold Press","entries":[{"weight":null,"equipment":"Dumbbell","reps":""}],"sets":3,"targetReps":"8–10"},{"name":"Incline Curl","entries":[{"weight":null,"equipment":"Dumbbell","reps":""}],"sets":3,"targetReps":"8–10"},{"name":"Skull Crusher","entries":[{"weight":null,"equipment":"Barbell","reps":""}],"sets":3,"targetReps":"8–10"}]},{"day":"Saturday","session":"LOWER","color":"#70B020","bg":"#0c140a","exercises":[{"name":"Sumo Squat","entries":[{"weight":null,"equipment":"Barbell","reps":""}],"sets":3,"targetReps":"8–10"},{"name":"Step-up","entries":[{"weight":null,"equipment":"Dumbbell","reps":""}],"sets":3,"targetReps":"8–10"},{"name":"Walking Lunge","entries":[{"weight":null,"equipment":"Dumbbell","reps":""}],"sets":3,"targetReps":"8–10"},{"name":"Plank","entries":[{"weight":0,"equipment":"Bodyweight","reps":""}],"sets":3,"targetReps":"45–60s"},{"name":"Dead Bug","entries":[{"weight":0,"equipment":"Bodyweight","reps":""}],"sets":3,"targetReps":"10/side"},{"name":"Russian Twist","entries":[{"weight":null,"equipment":"Dumbbell","reps":""}],"sets":3,"targetReps":"8–10"}]},{"day":"Sunday","session":"REST","color":"#444","bg":"#111","exercises":[]}];
+
+let selectedDay = 0;
+let ui = { editTarget:null, addTarget:null, renameTarget:null, addingEx:false, deleteConfirm:null };
+let showSavePanel = false;
+
+function toggleSave() { showSavePanel = !showSavePanel; document.getElementById('savePanel').style.display = showSavePanel ? 'block' : 'none'; }
+
+async function copyData() {
+  const text = JSON.stringify(program);
+  try {
+    await navigator.clipboard.writeText(text);
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✓ Copied!'; btn.classList.add('done');
+    setTimeout(() => { btn.textContent = '📋 Copy Data'; btn.classList.remove('done'); }, 2000);
+  } catch { document.getElementById('pasteArea').value = text; }
+}
+
+function onPasteInput() {
+  const val = document.getElementById('pasteArea').value.trim();
+  const btn = document.getElementById('loadBtn');
+  btn.className = 'load-btn' + (val ? ' active' : '');
+  document.getElementById('pasteErr').style.display = 'none';
+}
+
+function loadData() {
+  try {
+    const val = document.getElementById('pasteArea').value.trim();
+    const p = JSON.parse(val);
+    if (!Array.isArray(p)) throw new Error();
+    program = p; selectedDay = 0;
+    document.getElementById('pasteArea').value = '';
+    document.getElementById('loadBtn').className = 'load-btn';
+    toggleSave(); render();
+  } catch {
+    const err = document.getElementById('pasteErr');
+    err.textContent = 'Invalid data'; err.style.display = 'block';
+  }
+}
+
+function wLabel(w) { return w === 0 ? 'BW' : w != null ? `${w} kg` : '—'; }
+function equipSelect(id, val, color) {
+  return `<select id="${id}" style="border-color:${color}44">${EQUIPMENT.map(e=>`<option${e===val?' selected':''}>${e}</option>`).join('')}</select>`;
+}
+
+function renderTabs() {
+  document.getElementById('dayTabs').innerHTML = program.map((d,i) => `
+    <button class="tab-btn" style="${i===selectedDay?`background:${d.color};color:#fff`:''}" onclick="selectDay(${i})">
+      ${d.day.slice(0,3)}
+      <div class="tab-s">${d.session}</div>
+    </button>`).join('');
+}
+
+function renderContent() {
+  const d = program[selectedDay];
+  const c = document.getElementById('content');
+
+  if (d.session === 'REST') {
+    c.innerHTML = `
+      <div class="day-header">
+        <div class="day-info">
+          <div class="day-bar" style="background:${d.color}"></div>
+          <div><div class="day-name">${d.day}</div><div class="day-session" style="color:${d.color}">${d.session}</div></div>
+        </div>
+      </div>
+      <div class="rest-card"><div class="rest-emoji">🏀</div><div class="rest-text">Rest day — play basketball or stretch</div></div>`;
+    return;
+  }
+
+  let html = `
+    <div class="day-header">
+      <div class="day-info">
+        <div class="day-bar" style="background:${d.color}"></div>
+        <div><div class="day-name">${d.day}</div><div class="day-session" style="color:${d.color}">${d.session}</div></div>
+      </div>
+      <button class="add-ex-btn" style="background:${d.color}18;color:${d.color};border-color:${d.color}40" onclick="startAddEx()">+ Exercise</button>
+    </div>`;
+
+  if (ui.addingEx) {
+    html += `
+      <div class="add-ex-form" style="background:${d.bg}">
+        <div class="add-ex-title" style="color:${d.color}">NEW EXERCISE</div>
+        <input type="text" id="newExName" placeholder="Exercise name" style="border-color:${d.color}44;margin-bottom:8px">
+        <div class="form-row">
+          <input type="number" id="newExSets" placeholder="Sets" value="3" style="border-color:${d.color}44">
+          <input type="text" id="newExReps" placeholder="Target reps" value="8–10" style="border-color:${d.color}44">
+        </div>
+        ${equipSelect('newExEquip','Dumbbell',d.color)}
+        <div class="btn-row">
+          <button class="btn-primary" style="background:${d.color}" onclick="confirmAddEx()">Add Exercise</button>
+          <button class="btn-cancel" onclick="cancelAddEx()">Cancel</button>
+        </div>
+      </div>`;
+  }
+
+  d.exercises.forEach((ex, ei) => {
+    const isRenaming = ui.renameTarget === ei;
+    const isAdding = ui.addTarget === ei;
+    const isDeleting = ui.deleteConfirm === ei;
+    const total = d.exercises.length;
+
+    html += `<div class="card" style="background:${d.bg};border-color:${d.color}20"><div class="card-top">`;
+
+    if (isRenaming) {
+      html += `
+        <div class="rename-row">
+          <input id="renameInput" type="text" value="${ex.name}" style="border-color:${d.color}44;font-size:15px;font-weight:600">
+          <button class="btn-save-sm" style="background:${d.color}" onclick="saveRename(${ei})">Save</button>
+          <button class="btn-x" onclick="cancelRename()">✕</button>
+        </div>`;
+    } else {
+      html += `
+        <div style="flex:1;min-width:0">
+          <div class="ex-name">${ex.name}</div>
+          <div class="ex-meta">${ex.sets} sets · ${ex.targetReps} reps</div>
+        </div>
+        <div class="card-controls">
+          <div class="move-btns">
+            <button class="move-btn" onclick="moveEx(${ei},-1)" ${ei===0?'disabled':''}>▲</button>
+            <button class="move-btn" onclick="moveEx(${ei},1)" ${ei===total-1?'disabled':''}>▼</button>
+          </div>
+          <button class="icon-btn" onclick="startRename(${ei})">✏️</button>
+          <button class="plus-btn" style="background:${d.color}18;color:${d.color};border-color:${d.color}40" onclick="startAddEntry(${ei})">+</button>
+          <button class="icon-btn" style="background:${isDeleting?'#3a0a0a':'var(--surface2)'};color:${isDeleting?'#ff6b6b':'var(--text2)'}" onclick="toggleDelete(${ei})">🗑️</button>
+        </div>`;
+    }
+    html += `</div>`;
+
+    if (isDeleting) {
+      html += `
+        <div class="delete-confirm">
+          <span>Delete "${ex.name}"?</span>
+          <div class="del-btns">
+            <button class="btn-delete" onclick="deleteEx(${ei})">Delete</button>
+            <button class="btn-cancel-sm" onclick="toggleDelete(null)">Cancel</button>
+          </div>
+        </div>`;
+    }
+
+    ex.entries.forEach((entry, eidx) => {
+      const isEditing = ui.editTarget && ui.editTarget.ei===ei && ui.editTarget.eidx===eidx;
+      if (isEditing) {
+        html += `
+          <div class="edit-entry-form">
+            <div class="form-row">
+              <input type="number" id="editWeight" placeholder="Weight (kg)" value="${entry.weight??''}" style="border-color:${d.color}44">
+              <input type="number" id="editReps" placeholder="Reps done" value="${entry.reps??''}" style="border-color:${d.color}44">
+            </div>
+            ${equipSelect('editEquip',entry.equipment,d.color)}
+            <div class="btn-row">
+              <button class="btn-primary" style="background:${d.color}" onclick="saveEdit(${ei},${eidx})">Save</button>
+              <button class="btn-cancel" onclick="cancelEdit()">Cancel</button>
+            </div>
+          </div>`;
+      } else {
+        html += `
+          <div class="entry-row">
+            <span class="entry-weight" style="color:${d.color}">${wLabel(entry.weight)}</span>
+            <span class="entry-equip">${entry.equipment}</span>
+            ${entry.reps?`<span class="entry-reps">${entry.reps} reps</span>`:`<span class="entry-reps-empty">— reps</span>`}
+            <button class="edit-mini-btn" onclick="startEdit(${ei},${eidx})">✏️</button>
+            ${ex.entries.length>1?`<button class="remove-entry-btn" onclick="removeEntry(${ei},${eidx})">×</button>`:''}
+          </div>`;
+      }
+    });
+
+    if (isAdding) {
+      html += `
+        <div class="sub-form" style="border-top:1px solid ${d.color}20">
+          <div class="sub-form-title" style="color:${d.color}">ADD ENTRY</div>
+          <div class="form-row">
+            <input type="number" id="addWeight" placeholder="Weight (kg)" style="border-color:${d.color}44">
+            <input type="number" id="addReps" placeholder="Reps done" style="border-color:${d.color}44">
+          </div>
+          ${equipSelect('addEquip','Dumbbell',d.color)}
+          <div class="btn-row">
+            <button class="btn-primary" style="background:${d.color}" onclick="confirmAddEntry(${ei})">Add</button>
+            <button class="btn-cancel" onclick="cancelAddEntry()">Cancel</button>
+          </div>
+        </div>`;
+    }
+    html += `</div>`;
+  });
+
+  c.innerHTML = html;
+}
+
+function render() { renderTabs(); renderContent(); }
+function selectDay(i) { selectedDay=i; ui={editTarget:null,addTarget:null,renameTarget:null,addingEx:false,deleteConfirm:null}; render(); }
+function moveEx(ei,dir) { const exs=program[selectedDay].exercises,ni=ei+dir; if(ni<0||ni>=exs.length)return; [exs[ei],exs[ni]]=[exs[ni],exs[ei]]; render(); }
+function startRename(ei) { ui.renameTarget=ei; render(); setTimeout(()=>document.getElementById('renameInput')?.focus(),50); }
+function cancelRename() { ui.renameTarget=null; render(); }
+function saveRename(ei) { const v=document.getElementById('renameInput').value.trim(); if(v) program[selectedDay].exercises[ei].name=v; ui.renameTarget=null; render(); }
+function toggleDelete(ei) { ui.deleteConfirm=ei; render(); }
+function deleteEx(ei) { program[selectedDay].exercises.splice(ei,1); ui.deleteConfirm=null; render(); }
+function startEdit(ei,eidx) { ui.editTarget={ei,eidx}; render(); }
+function cancelEdit() { ui.editTarget=null; render(); }
+function saveEdit(ei,eidx) { const w=document.getElementById('editWeight').value,r=document.getElementById('editReps').value,eq=document.getElementById('editEquip').value; program[selectedDay].exercises[ei].entries[eidx]={weight:w===''?null:Number(w),equipment:eq,reps:r}; ui.editTarget=null; render(); }
+function removeEntry(ei,eidx) { program[selectedDay].exercises[ei].entries.splice(eidx,1); render(); }
+function startAddEntry(ei) { ui.addTarget=ei; render(); }
+function cancelAddEntry() { ui.addTarget=null; render(); }
+function confirmAddEntry(ei) { const w=document.getElementById('addWeight').value,r=document.getElementById('addReps').value,eq=document.getElementById('addEquip').value; program[selectedDay].exercises[ei].entries.push({weight:w===''?null:Number(w),equipment:eq,reps:r}); ui.addTarget=null; render(); }
+function startAddEx() { ui.addingEx=true; render(); setTimeout(()=>document.getElementById('newExName')?.focus(),50); }
+function cancelAddEx() { ui.addingEx=false; render(); }
+function confirmAddEx() { const name=document.getElementById('newExName').value.trim(); if(!name)return; const sets=Number(document.getElementById('newExSets').value)||3,targetReps=document.getElementById('newExReps').value||'8–10',equipment=document.getElementById('newExEquip').value; program[selectedDay].exercises.push({name,entries:[{weight:null,equipment,reps:''}],sets,targetReps}); ui.addingEx=false; render(); }
+
+render();
+</script>
+</body>
+</html>
